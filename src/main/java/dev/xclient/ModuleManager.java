@@ -2,7 +2,9 @@ package dev.xclient;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import dev.xclient.armorhud.ArmorHudSettings;
 import dev.xclient.crosshair.CrosshairIndicatorSettings;
@@ -16,6 +18,8 @@ import dev.xclient.shieldstatus.ShieldStatusSettings;
 
 public final class ModuleManager {
     private final List<ClientModule> modules = new ArrayList<>();
+    // Name -> module, so isEnabled() is one lookup instead of a scan of every module.
+    private final Map<String, ClientModule> byName = new HashMap<>();
 
     public ModuleManager() {
         add("FPS","HUD","Current frames per second.",true);
@@ -40,11 +44,11 @@ public final class ModuleManager {
         add("Health Indicators","PvP","Hearts or numbers above players and mobs. Key is set in settings (None by default).",false);
     }
 
-    private void add(String n,String c,String d,boolean e){modules.add(new ClientModule(n,c,d,e));}
+    private void add(String n,String c,String d,boolean e){ClientModule m=new ClientModule(n,c,d,e);modules.add(m);byName.put(n,m);}
 
     public List<ClientModule> all(){return Collections.unmodifiableList(modules);}
 
-    public boolean isEnabled(String name){return modules.stream().anyMatch(m->m.name().equals(name)&&m.enabled());}
+    public boolean isEnabled(String name){ClientModule m=byName.get(name);return m!=null&&m.enabled();}
 
     public void load(XClientConfig config){
         for(ClientModule m:modules)m.setEnabled(Boolean.parseBoolean(config.values.getProperty("module."+m.name(),Boolean.toString(m.enabled()))));
@@ -73,4 +77,4 @@ public final class ModuleManager {
         config.save();
     }
                                                                                                }
-            
+
