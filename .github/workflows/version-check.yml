@@ -49,10 +49,16 @@ jobs:
       - name: Build against this version
         run: |
           set -o pipefail
+          OVERLAY=""
+          if [ -d "src/versions/${{ matrix.mc }}" ]; then
+            OVERLAY="-Poverlay=${{ matrix.mc }}"
+            echo "Using overlay folder src/versions/${{ matrix.mc }}"
+          fi
           gradle build --no-daemon --stacktrace \
             -Pminecraft_version=${{ matrix.mc }} \
             -Pyarn_mappings=${{ steps.ver.outputs.yarn }} \
             -Pfabric_version=${{ steps.ver.outputs.fapi }} \
+            $OVERLAY \
             2>&1 | tee build-${{ matrix.mc }}.log
 
       - name: Show the first errors
