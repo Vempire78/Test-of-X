@@ -5,7 +5,6 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
-import net.minecraft.text.Text;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -22,6 +21,9 @@ public final class ArmorHudRenderer {
         EquipmentSlot.LEGS,
         EquipmentSlot.FEET
     };
+
+    // Reused every frame instead of allocating a new list (render thread only).
+    private static final List<ItemStack> BUFFER = new ArrayList<>(7);
 
     private ArmorHudRenderer() {}
 
@@ -55,10 +57,13 @@ public final class ArmorHudRenderer {
                 x += size;
             }
         }
+        // Do not keep item references alive between frames.
+        stacks.clear();
     }
 
     private static List<ItemStack> collect(PlayerEntity player) {
-        List<ItemStack> out = new ArrayList<>();
+        List<ItemStack> out = BUFFER;
+        out.clear();
         if (ArmorHudSettings.showArmor) {
             for (EquipmentSlot slot : ARMOR_SLOTS) {
                 ItemStack stack = player.getEquippedStack(slot);
@@ -128,6 +133,6 @@ public final class ArmorHudRenderer {
     }
 
     private static void drawText(DrawContext context, MinecraftClient mc, String text, int x, int y, int color) {
-        context.drawText(mc.textRenderer, Text.literal(text), x, y, color, true);
+        context.drawText(mc.textRenderer, text, x, y, color, true);
     }
 }
