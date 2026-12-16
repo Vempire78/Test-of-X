@@ -5,6 +5,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.option.GameOptions;
 import net.minecraft.client.option.KeyBinding;
+import net.minecraft.text.Text;
 
 /**
  * Draws the Keystrokes grid: W / A S D, optional LMB / RMB row and space bar.
@@ -61,6 +62,6 @@ public final class KeystrokesRenderer {
         int textColor = pressed ? 0xFF000000 : 0xFFFFFFFF;
         int textX = x + (w - mc.textRenderer.getWidth(label)) / 2;
         int textY = y + (h - 8) / 2;
-        context.drawText(mc.textRenderer, label, textX, textY, textColor, false);
+        context.drawText(mc.textRenderer, Text.literal(label), textX, textY, textColor, false);
     }
 }

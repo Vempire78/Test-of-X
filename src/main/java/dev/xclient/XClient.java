@@ -1,6 +1,7 @@
 
 package dev.xclient;
 
+import java.util.Locale;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import dev.xclient.shield.ShieldFixesController;
@@ -22,6 +23,7 @@ import net.minecraft.client.util.InputUtil;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.item.ItemStack;
+import net.minecraft.text.Text;
 
 import org.lwjgl.glfw.GLFW;
 
@@ -37,11 +39,6 @@ public final class XClient implements ClientModInitializer {
     private static boolean zoomToggled;
     private static boolean brightnessToggled;
     private static boolean brightnessActive;
-
-    // Cached HUD text: rebuilt only when the shown number changes, not every frame.
-    private static int lastFps = -1;
-    private static String fpsText = "";
-    private static final String[] TIMER_CACHE = new String[6000];
 
     /** Opens the XGui hub. Used by the title and pause screen X button. */
     public static XGuiMainScreen openGui() {
@@ -211,14 +208,9 @@ public final class XClient implements ClientModInitializer {
         int color = 0xFF000000 | (CONFIG.hudColor & 0xFFFFFF);
 
         if (MODULES.isEnabled("FPS")) {
-            int fps = mc.getCurrentFps();
-            if (fps != lastFps) {
-                lastFps = fps;
-                fpsText = "FPS: " + fps;
-            }
             drawText(
                 context,
-                fpsText,
+                "FPS: " + mc.getCurrentFps(),
                 CONFIG.fpsX,
                 CONFIG.fpsY,
                 color
@@ -267,7 +259,7 @@ public final class XClient implements ClientModInitializer {
 
         context.drawText(
             mc.textRenderer,
-            message,
+            Text.literal(message),
             x,
             y,
             color,
@@ -341,7 +333,13 @@ public final class XClient implements ClientModInitializer {
             if (durationTicks < 0) {
                 timer = "∞";
             } else {
-                timer = timerText(durationTicks / 20);
+                int seconds = durationTicks / 20;
+                timer = String.format(
+                    Locale.ROOT,
+                    "%d:%02d",
+                    seconds / 60,
+                    seconds % 60
+                );
             }
 
             // Uses Minecraft's status-effect atlas, so active resource packs
@@ -369,19 +367,6 @@ public final class XClient implements ClientModInitializer {
 
             y += 14;
         }
-    }
-
-    /** "m:ss" text for a number of seconds, built once per value and reused. */
-    private static String timerText(int seconds) {
-        if (seconds < 0 || seconds >= TIMER_CACHE.length) {
-            return (seconds / 60) + (seconds % 60 < 10 ? ":0" : ":") + (seconds % 60);
-        }
-        String text = TIMER_CACHE[seconds];
-        if (text == null) {
-            text = (seconds / 60) + (seconds % 60 < 10 ? ":0" : ":") + (seconds % 60);
-            TIMER_CACHE[seconds] = text;
-        }
-        return text;
     }
 
     private void renderDurability(
@@ -592,5 +577,4 @@ public final class XClient implements ClientModInitializer {
 
 
 
-
-                
+        
