@@ -8,6 +8,49 @@ loom {
 version = project.mod_version
 group = project.maven_group
 base { archivesName = project.archives_base_name }
+
+// ---------------------------------------------------------------------------
+// Multi-version support ("version overlays").
+// Normal build (no -Poverlay given): exactly the same as before, nothing changes.
+// With -Poverlay=1.21.6 : every file inside src/versions/1.21.6/ (java/... and resources/...)
+// REPLACES the file with the same path inside src/main/ for that build only.
+// Optional file src/versions/<name>/remove.txt: one path per line (relative to src/main/,
+// e.g. java/dev/xclient/mixin/SomeMixin.java) that must NOT be used for that version.
+// ---------------------------------------------------------------------------
+def overlayName = project.findProperty('overlay') ?: ''
+def mergedRoot = layout.buildDirectory.dir('merged-src').get().asFile
+def removeList = []
+def overlayDir = null
+if (overlayName) {
+    overlayDir = file("src/versions/${overlayName}")
+    if (!overlayDir.isDirectory()) {
+        throw new GradleException("Overlay folder src/versions/${overlayName} does not exist.")
+    }
+    def removeFile = new File(overlayDir, 'remove.txt')
+    if (removeFile.exists()) {
+        removeFile.eachLine { line ->
+            def t = line.trim()
+            if (t && !t.startsWith('#')) removeList << t
+        }
+    }
+}
+def mergeSources = tasks.register('mergeSources', Sync) {
+    into mergedRoot
+    duplicatesStrategy = DuplicatesStrategy.INCLUDE
+    from('src/main') { exclude removeList }
+    if (overlayDir != null) {
+        from(overlayDir) { exclude 'remove.txt' }
+    }
+}
+sourceSets {
+    main {
+        java.srcDirs = [new File(mergedRoot, 'java')]
+        resources.srcDirs = [new File(mergedRoot, 'resources')]
+    }
+}
+tasks.named('compileJava') { dependsOn mergeSources }
+tasks.named('processResources') { dependsOn mergeSources }
+tasks.configureEach { t -> if (t.name == 'sourcesJar') t.dependsOn mergeSources }
 repositories {
     mavenCentral()
     maven { url "https://jitpack.io" }
