@@ -1,0 +1,11 @@
+{
+  "required": false,
+  "package": "dev.xclient.motionblur.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "MotionBlurWorldRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

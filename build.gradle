@@ -1,0 +1,99 @@
+plugins { id 'fabric-loom' version '1.10.5' }
+
+loom {
+    mixin {
+        defaultRefmapName = 'xclient-refmap.json'
+    }
+}
+version = project.mod_version
+group = project.maven_group
+base { archivesName = project.archives_base_name }
+repositories {
+    mavenCentral()
+    maven { url "https://jitpack.io" }
+    maven {
+        name = "Modrinth"
+        url = "https://api.modrinth.com/maven"
+        content {
+            includeGroup "maven.modrinth"
+        }
+    }
+}
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+
+    // Bundle the visual compatibility engines inside the XClient JAR.
+    // Loom's include configuration creates Fabric nested JAR entries.
+    // These are separate upstream mods bundled with XClient; no XClient GUI
+    // toggle or extra standalone installation is required.
+    include "maven.modrinth:2QuUIZCY:hK999CZp"  // CIT Resewn fork 1.0 (declares MC 1.21.5-1.21.9)
+    include "maven.modrinth:jURjbCaq:VfjAAs8k"  // Variants-CIT 5.1.0+1.21.5 (Beta)
+    include "maven.modrinth:DWuwk8aA:6r3DC8Qt"  // Skyboxify 2.1 for MC 1.21.5
+
+}
+processResources {
+    inputs.property "version", project.version
+    filesMatching("fabric.mod.json") { expand "version": project.version }
+}
+tasks.withType(JavaCompile).configureEach { it.options.release = 21 }
+java { withSourcesJar(); sourceCompatibility = JavaVersion.VERSION_21; targetCompatibility = JavaVersion.VERSION_21 }
+
+// ---------------------------------------------------------------------------
+// Embedded In-Game Account Switcher (IAS) 9.0.9 for Minecraft 1.21.5.
+// The upstream source uses Mojang mappings (XClient uses Yarn), so it is built as
+// its own small project (the ":ias" subproject). After XClient's own jar is remapped,
+// the compiled Switcher classes and resources are merged INTO the XClient jar (see the
+// remapJar block at the end of this file), so there is only one mod: XClient.
+// The upstream source is NOT edited. See ias/NOTICE-IAS and ias/LICENSE-IAS-LGPL-3.0.
+// The whole subproject is configured here, so no ias/build.gradle file is needed.
+// ---------------------------------------------------------------------------
+if (!file('ias/src/main/java/ru/vidtu/ias/IASFabric.java').exists()
+        || !file('ias/src/main/resources/fabric.mod.json').exists()) {
+    throw new GradleException("The 'ias' folder is incomplete. It must contain ias/src/main/java/ru/vidtu/ias/... " +
+        "and ias/src/main/resources/fabric.mod.json (see XClient-AccountSwitcher-files.zip).")
+}
+
+def iasProject = project(':ias')
+iasProject.apply plugin: 'java'
+iasProject.apply plugin: 'fabric-loom'
+iasProject.version = '9.0.9+xclient'
+iasProject.group = 'ru.vidtu.ias'
+iasProject.base.archivesName = 'ias-embedded'
+iasProject.repositories {
+    mavenCentral()
+}
+iasProject.dependencies {
+    minecraft "com.mojang:minecraft:${rootProject.minecraft_version}"
+    mappings iasProject.loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${rootProject.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${rootProject.fabric_version}"
+
+    // Annotation-only libraries used by the upstream source (not needed at runtime).
+    compileOnly 'org.jetbrains:annotations:24.1.0'
+    compileOnly 'com.google.errorprone:error_prone_annotations:2.36.0'
+}
+iasProject.tasks.withType(JavaCompile).configureEach {
+    it.options.release = 21
+    it.options.encoding = 'UTF-8'
+}
+iasProject.java {
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+}
+
+// Merge the compiled Switcher (already remapped to Minecraft's runtime names) into the XClient jar.
+// Its own fabric.mod.json and META-INF are skipped, so it does NOT show up as a separate mod.
+// Its entrypoint and mixin config are listed in XClient's src/main/resources/fabric.mod.json.
+tasks.named('remapJar') {
+    dependsOn ':ias:remapJar'
+    doLast {
+        def target = archiveFile.get().asFile
+        def switcherJar = iasProject.tasks.named('remapJar').get().archiveFile.get().asFile
+        ant.zip(destfile: target, update: true) {
+            zipfileset(src: switcherJar, excludes: 'fabric.mod.json,META-INF/**')
+        }
+    }
+}

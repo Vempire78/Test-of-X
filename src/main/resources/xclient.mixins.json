@@ -1,0 +1,21 @@
+{
+  "required": true,
+  "package": "dev.xclient.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "SimpleOptionAccessorMixin",
+    "GameOptionsMixin",
+    "ZoomFovMixin",
+    "HeldTotemMixin",
+    "TotemPopMixin",
+    "TotemPopRenderMixin",
+    "ShieldLivingEntityAccess",
+    "ShieldStatusSoundMixin",
+    "ShieldAttackSoundMixin",
+    "ClientPlayNetworkHandlerAutoSprintMixin",
+    "StickyKeyBindingAutoSprintMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

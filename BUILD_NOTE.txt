@@ -1,0 +1,5 @@
+Shield Fixes integration notes
+- Added a 1.21.5-side implementation based on the behaviour in Walksy/ShieldFixes.
+- WalksyLib is not bundled and is not a runtime dependency.
+- Upstream Shield Fixes and WalksyLib archives supplied for reference target Minecraft 26.2.
+- Gradle build and in-game verification were not run in this environment.

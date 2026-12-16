@@ -1,0 +1,19 @@
+{
+  "key.xclient.open_menu": "Open XGui",
+  "key.xclient.zoom": "XClient Zoom",
+  "key.xclient.brightness": "XClient Brightness",
+  "key.xclient.freelook": "XClient Free Look",
+  "key.xclient.motion_blur": "XClient Motion Blur",
+  "key.xclient.module.hitbox": "XClient Toggle HitBox",
+  "key.xclient.module.auto_sprint_fix": "XClient Toggle Auto Sprint Fix",
+  "key.xclient.module.armor_hud": "XClient Toggle Armor HUD",
+  "key.xclient.module.crosshair": "XClient Toggle Crosshair Indicator",
+  "key.xclient.module.keystrokes": "XClient Toggle Keystrokes",
+  "key.xclient.module.motion_blur": "XClient Toggle Motion Blur",
+  "key.xclient.module.rescale": "XClient Toggle Rescale",
+  "key.xclient.module.shield_status": "XClient Toggle Shield Status",
+  "key.xclient.module.health_indicators": "XClient Toggle Health Indicators",
+  "key.xclient.module.no_friendly_fire": "XClient Toggle No Friendly Fire",
+  "key.xclient.nofriendlyfire.add_remove": "XClient No Friendly Fire: Add/Remove looked-at player",
+  "key.xclient.nofriendlyfire.clear": "XClient No Friendly Fire: Clear friends list"
+}

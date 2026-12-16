@@ -1,0 +1,12 @@
+{
+  "required": false,
+  "package": "dev.xclient.freelook.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "FreeLookCameraMixin",
+    "FreeLookEntityMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

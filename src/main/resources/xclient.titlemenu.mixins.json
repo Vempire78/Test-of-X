@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "package": "dev.xclient.titlemenu.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "TitleMenuScreenMixin",
+    "SwitcherButtonMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
