@@ -1,11 +1,11 @@
 package dev.xclient;
 
+import dev.xclient.compat.GuiCompat;
 import java.net.URI;
 
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.client.render.RenderLayer;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.Util;
@@ -126,8 +126,8 @@ public final class XGuiMainScreen extends Screen {
         super.render(context, mouseX, mouseY, delta);
 
         // Logo is drawn AFTER super.render so the background blur cannot touch it.
-        context.drawTexture(
-            RenderLayer::getGuiTextured,
+        GuiCompat.drawTexture(
+            context,
             LOGO,
             width / 2 - DRAW_W / 2, logoTop(),
             0.0F, 0.0F,
@@ -192,8 +192,8 @@ public final class XGuiMainScreen extends Screen {
         boolean showDiscord = (cycle & 1L) == 1L;
         Identifier activeBanner = showDiscord ? DISCORD_BANNER : BANNER;
 
-        context.drawTexture(
-            RenderLayer::getGuiTextured,
+        GuiCompat.drawTexture(
+            context,
             activeBanner,
             x, y,
             0.0F, 0.0F,
@@ -335,4 +335,4 @@ public final class XGuiMainScreen extends Screen {
         return false;
     }
                      }
-                     
+
