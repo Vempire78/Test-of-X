@@ -1,0 +1,2 @@
+# Files of src/main that are NOT used when building 1.21.6 (replaced by the blit shader of Minecraft itself).
+resources/assets/xclient/shaders/post/motion_blur_blit.fsh
