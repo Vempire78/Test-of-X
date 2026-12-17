@@ -1,9 +1,9 @@
 name: Version Check (1.21.x)
 
 # Manual only: Actions tab -> "Version Check (1.21.x)" -> Run workflow.
-# This does NOT change your source code or your normal build.
-# It tries to compile your CURRENT code against each Minecraft version,
-# so we can see the real errors for each version before changing anything.
+# Builds XClient once per Minecraft version. If the folder src/versions/<version> exists,
+# its files replace the matching files of src/main for that build only.
+# Finished jars are saved as artifacts named jar-<version>.
 
 on:
   workflow_dispatch:
@@ -31,9 +31,6 @@ jobs:
           FAPI=$(curl -fsSL -A "XClient-version-check" -G "https://api.modrinth.com/v2/project/fabric-api/version" \
             --data-urlencode "game_versions=[\"$MC\"]" \
             --data-urlencode 'loaders=["fabric"]' | jq -r '.[0].version_number')
-          echo "Minecraft: $MC"
-          echo "Yarn:      $YARN"
-          echo "Fabric API: $FAPI"
           if [ -z "$YARN" ] || [ "$YARN" = "null" ] || [ -z "$FAPI" ] || [ "$FAPI" = "null" ]; then
             echo "Could not find Yarn or Fabric API for $MC" >> "$GITHUB_STEP_SUMMARY"
             exit 1
@@ -46,19 +43,54 @@ jobs:
             echo "- Fabric API: \`$FAPI\`"
           } >> "$GITHUB_STEP_SUMMARY"
 
+      # Only for versions that have an overlay folder: find the matching bundled mods
+      # and the ready-made Account Switcher jar from Modrinth.
+      - name: Look up bundled mods for this version
+        id: deps
+        run: |
+          MC="${{ matrix.mc }}"
+          EXTRA=""
+          if [ -d "src/versions/$MC" ]; then
+            find_version () {  # $1 = Modrinth project id or slug
+              curl -fsSL -A "XClient-version-check" -G "https://api.modrinth.com/v2/project/$1/version" \
+                --data-urlencode "game_versions=[\"$MC\"]" \
+                --data-urlencode 'loaders=["fabric"]' || echo '[]'
+            }
+            VCIT=$(find_version jURjbCaq | jq -r '.[0].id // "none"')
+            SKY=$(find_version DWuwk8aA | jq -r '.[0].id // "none"')
+            IAS_JSON=$(find_version in-game-account-switcher)
+            IAS_URL=$(echo "$IAS_JSON" | jq -r '.[0].files | map(select(.primary))[0].url // empty')
+            IAS_NAME=$(echo "$IAS_JSON" | jq -r '.[0].version_number // "none"')
+            if [ -z "$IAS_URL" ]; then
+              echo "No Account Switcher release found for $MC" >> "$GITHUB_STEP_SUMMARY"
+              exit 1
+            fi
+            curl -fsSL -A "XClient-version-check" -o "$RUNNER_TEMP/ias.jar" "$IAS_URL"
+            EXTRA="-Pvariants_cit_version=$VCIT -Pskyboxify_version=$SKY -Pias_jar=$RUNNER_TEMP/ias.jar -Pmod_version=0.3.0+mc$MC"
+            {
+              echo "- Variants-CIT version id: \`$VCIT\`"
+              echo "- Skyboxify version id: \`$SKY\`"
+              echo "- Account Switcher release: \`$IAS_NAME\`"
+              echo "- Overlay folder: \`src/versions/$MC\`"
+              echo "- CIT Resewn fork: default file (declares 1.21.5-1.21.9)"
+            } >> "$GITHUB_STEP_SUMMARY"
+            [ "$VCIT" = "none" ] && echo "- WARNING: no Variants-CIT release for $MC, left out" >> "$GITHUB_STEP_SUMMARY"
+            [ "$SKY" = "none" ] && echo "- WARNING: no Skyboxify release for $MC, left out" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "extra=$EXTRA" >> "$GITHUB_OUTPUT"
+
       - name: Build against this version
         run: |
           set -o pipefail
           OVERLAY=""
           if [ -d "src/versions/${{ matrix.mc }}" ]; then
             OVERLAY="-Poverlay=${{ matrix.mc }}"
-            echo "Using overlay folder src/versions/${{ matrix.mc }}"
           fi
           gradle build --no-daemon --stacktrace \
             -Pminecraft_version=${{ matrix.mc }} \
             -Pyarn_mappings=${{ steps.ver.outputs.yarn }} \
             -Pfabric_version=${{ steps.ver.outputs.fapi }} \
-            $OVERLAY \
+            $OVERLAY ${{ steps.deps.outputs.extra }} \
             2>&1 | tee build-${{ matrix.mc }}.log
 
       - name: Show the first errors
@@ -78,4 +110,13 @@ jobs:
         with:
           name: log-${{ matrix.mc }}
           path: build-${{ matrix.mc }}.log
-          
+
+      - name: Save the jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: jar-${{ matrix.mc }}
+          path: |
+            build/libs/*.jar
+            !build/libs/*-sources.jar
+            !build/libs/*-dev.jar
+            
