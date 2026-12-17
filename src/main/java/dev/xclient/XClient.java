@@ -1,6 +1,7 @@
 
 package dev.xclient;
 
+import dev.xclient.compat.GuiCompat;
 import java.util.Locale;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -17,8 +18,6 @@ import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.option.KeyBinding;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.texture.Sprite;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.effect.StatusEffectInstance;
@@ -344,12 +343,10 @@ public final class XClient implements ClientModInitializer {
 
             // Uses Minecraft's status-effect atlas, so active resource packs
             // can replace the potion/effect icon textures.
-            Sprite sprite = mc.getStatusEffectSpriteManager()
-                .getSprite(effect.getEffectType());
-
-            context.drawSpriteStretched(
-                RenderLayer::getGuiTextured,
-                sprite,
+            GuiCompat.drawEffectIcon(
+                context,
+                mc,
+                effect.getEffectType(),
                 CONFIG.potionX,
                 y - 2,
                 12,
@@ -577,4 +574,5 @@ public final class XClient implements ClientModInitializer {
 
 
 
-        
+
+            
