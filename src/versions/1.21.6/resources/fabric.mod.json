@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "xclient",
+  "version": "${version}",
+  "name": "XClient",
+  "description": "Customizable client-side PvP HUD.",
+  "authors": [
+    "XClient"
+  ],
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "dev.xclient.XClient",
+      "dev.xclient.shieldstatus.ShieldStatusInit",
+      "dev.xclient.hitbox.HitBoxInit",
+      "dev.xclient.freelook.FreeLookInit",
+      "dev.xclient.healthindicators.HealthIndicatorsInit",
+      "dev.xclient.nofriendlyfire.NoFriendlyFireInit",
+      "ru.vidtu.ias.IASFabric"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.10",
+    "minecraft": "1.21.6",
+    "java": ">=21",
+    "fabric-api": "*"
+  },
+  "mixins": [
+    "xclient.mixins.json",
+    "xclient.shieldstatus.mixins.json",
+    "xclient.motionblur.mixins.json",
+    "xclient.crosshair.mixins.json",
+    "xclient.rescale.mixins.json",
+    "xclient.hitbox.mixins.json",
+    "xclient.freelook.mixins.json",
+    "xclient.titlemenu.mixins.json",
+    "xclient.healthindicators.mixins.json",
+    "ias.mixins.json"
+  ]
+}
