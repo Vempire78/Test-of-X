@@ -50,7 +50,18 @@ jobs:
         run: |
           MC="${{ matrix.mc }}"
           EXTRA=""
+          # Which overlay folder to use. 1.21.7 and 1.21.8 share the 1.21.6 files
+          # (the game's code names are identical for the parts XClient uses).
+          OV=""
           if [ -d "src/versions/$MC" ]; then
+            OV="$MC"
+          else
+            case "$MC" in
+              1.21.7|1.21.8) OV="1.21.6" ;;
+            esac
+          fi
+          echo "ov=$OV" >> "$GITHUB_OUTPUT"
+          if [ -n "$OV" ]; then
             find_version () {  # $1 = Modrinth project id or slug
               curl -fsSL -A "XClient-version-check" -G "https://api.modrinth.com/v2/project/$1/version" \
                 --data-urlencode "game_versions=[\"$MC\"]" \
@@ -71,7 +82,7 @@ jobs:
               echo "- Variants-CIT version id: \`$VCIT\`"
               echo "- Skyboxify version id: \`$SKY\`"
               echo "- Account Switcher release: \`$IAS_NAME\`"
-              echo "- Overlay folder: \`src/versions/$MC\`"
+              echo "- Overlay folder: \`src/versions/$OV\`"
               echo "- CIT Resewn fork: default file (declares 1.21.5-1.21.9)"
             } >> "$GITHUB_STEP_SUMMARY"
             [ "$VCIT" = "none" ] && echo "- WARNING: no Variants-CIT release for $MC, left out" >> "$GITHUB_STEP_SUMMARY"
@@ -83,8 +94,8 @@ jobs:
         run: |
           set -o pipefail
           OVERLAY=""
-          if [ -d "src/versions/${{ matrix.mc }}" ]; then
-            OVERLAY="-Poverlay=${{ matrix.mc }}"
+          if [ -n "${{ steps.deps.outputs.ov }}" ]; then
+            OVERLAY="-Poverlay=${{ steps.deps.outputs.ov }}"
           fi
           gradle build --no-daemon --stacktrace \
             -Pminecraft_version=${{ matrix.mc }} \
