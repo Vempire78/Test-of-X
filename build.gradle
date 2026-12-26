@@ -17,16 +17,17 @@ base { archivesName = project.archives_base_name }
 // Optional file src/versions/<name>/remove.txt: one path per line (relative to src/main/,
 // e.g. java/dev/xclient/mixin/SomeMixin.java) that must NOT be used for that version.
 // ---------------------------------------------------------------------------
-def overlayName = project.findProperty('overlay') ?: ''
+def overlayNames = (project.findProperty('overlay') ?: '').toString().split(',').collect { it.trim() }.findAll { it }
 def mergedRoot = layout.buildDirectory.dir('merged-src').get().asFile
 def removeList = []
-def overlayDir = null
-if (overlayName) {
-    overlayDir = file("src/versions/${overlayName}")
-    if (!overlayDir.isDirectory()) {
+def overlayDirs = []
+overlayNames.each { overlayName ->
+    def dir = file("src/versions/${overlayName}")
+    if (!dir.isDirectory()) {
         throw new GradleException("Overlay folder src/versions/${overlayName} does not exist.")
     }
-    def removeFile = new File(overlayDir, 'remove.txt')
+    overlayDirs << dir
+    def removeFile = new File(dir, 'remove.txt')
     if (removeFile.exists()) {
         removeFile.eachLine { line ->
             def t = line.trim()
@@ -38,7 +39,8 @@ def mergeSources = tasks.register('mergeSources', Sync) {
     into mergedRoot
     duplicatesStrategy = DuplicatesStrategy.INCLUDE
     from('src/main') { exclude removeList }
-    if (overlayDir != null) {
+    // Several overlays can be given as -Poverlay=1.21.6,1.21.8 : later ones replace earlier ones.
+    overlayDirs.each { overlayDir ->
         from(overlayDir) { exclude 'remove.txt' }
     }
 }
