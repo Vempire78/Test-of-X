@@ -10,6 +10,8 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Remembers which players have a disabled shield (hit by an axe).
@@ -20,6 +22,7 @@ import net.minecraft.item.Items;
  * Based on Walksy's WalksyLib ShieldStateDataTracker (MIT License, see LICENSE-SHIELD-STATUS).
  */
 public final class ShieldStatusTracker {
+    private static final Logger LOGGER = LoggerFactory.getLogger("XClient ShieldStatus");
     private static final int COOLDOWN_TICKS = 100;
     // A player counts as "was blocking" if they held the shield up in the last 15 ticks.
     private static final int RECENT_BLOCK_TICKS = 15;
@@ -63,9 +66,24 @@ public final class ShieldStatusTracker {
     /** Old-style message: the server says this player's shield was disabled. */
     public static void onShieldDisabled(PlayerEntity player) {
         MinecraftClient client = MinecraftClient.getInstance();
+        if (!ShieldStatusSettings.enabled || player == null) {
+            return;
+        }
+        if (player == client.player) {
+            // Your own shield uses the normal item cooldown.
+            return;
+        }
+        LOGGER.info("Shield disabled (entity status 30): {}", player.getName().getString());
+        COOLDOWNS.put(player.getUuid(), COOLDOWN_TICKS);
+    }
+
+    /** The server said exactly which entity made the shield-break sound. */
+    public static void onShieldBreakSoundFromEntity(PlayerEntity player) {
+        MinecraftClient client = MinecraftClient.getInstance();
         if (!ShieldStatusSettings.enabled || player == null || player == client.player) {
             return;
         }
+        LOGGER.info("Shield break sound from player: {}", player.getName().getString());
         COOLDOWNS.put(player.getUuid(), COOLDOWN_TICKS);
     }
 
@@ -93,12 +111,14 @@ public final class ShieldStatusTracker {
             }
         }
         if (victim == null) {
+            LOGGER.info("Shield break sound at {}, {}, {}: no player who was just blocking is near it", x, y, z);
             return;
         }
         // If the sound is closer to you than to that player, it was your own shield.
         if (client.player.squaredDistanceTo(x, y, z) < best) {
             return;
         }
+        LOGGER.info("Shield break sound matched to player: {}", victim.getName().getString());
         COOLDOWNS.put(victim.getUuid(), COOLDOWN_TICKS);
     }
 
@@ -125,4 +145,4 @@ public final class ShieldStatusTracker {
         int remaining = COOLDOWNS.getOrDefault(player.getUuid(), 0);
         return Math.max(0.0F, Math.min(1.0F, remaining / (float) COOLDOWN_TICKS));
     }
-            }
+}
