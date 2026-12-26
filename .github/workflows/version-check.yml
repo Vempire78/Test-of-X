@@ -50,14 +50,16 @@ jobs:
         run: |
           MC="${{ matrix.mc }}"
           EXTRA=""
-          # Which overlay folder to use. 1.21.7 and 1.21.8 share the 1.21.6 files
+          # Which overlay folders to use. 1.21.7 and 1.21.8 share the 1.21.6 files
           # (the game's code names are identical for the parts XClient uses).
+          # 1.21.8 adds its own mod info file (the Account Switcher renamed its start class).
           OV=""
-          if [ -d "src/versions/$MC" ]; then
-            OV="$MC"
+          if [ "$MC" = "1.21.6" ]; then
+            OV="1.21.6"
           else
             case "$MC" in
-              1.21.7|1.21.8) OV="1.21.6" ;;
+              1.21.7) OV="1.21.6" ;;
+              1.21.8) OV="1.21.6,1.21.8" ;;
             esac
           fi
           echo "ov=$OV" >> "$GITHUB_OUTPUT"
